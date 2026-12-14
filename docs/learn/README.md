@@ -719,105 +719,107 @@ contact sheets, short clips, full render.
 
 ## 6. Resources
 
-Links were checked in December 2026. Books are listed with author and year so
-you can find any edition.
+Ranked for one goal: explaining systems and data with motion, starting with
+little design background. Work through Tier 1 in order; it is about 30–40 hours
+in total. Links were checked in December 2026; books are listed with author and
+year so you can find any edition.
 
-### Start here (if you only read five)
+### Tier 1: read or watch these for sure, in this order
 
-1. **Cole Nussbaumer Knaflic, *Storytelling with Data* (2015).** How to decide
-   what to show and how to highlight it. Short, practical, many before/after
-   examples.
-2. **Robin Williams, *The Non-Designer's Design Book*.** The four principles
-   that fix most layouts. Written for people who think they can't design.
-3. **Adam Wathan & Steve Schoger, *Refactoring UI*.** Design tactics for
-   developers: spacing, hierarchy, colour, depth.
-4. **Edward Tufte, *Visual Explanations* (1997).** Images of cause, motion and
-   process: the most explainer-relevant of his books.
-5. **Scott McCloud, *Understanding Comics* (1993).** A comic about how sequential
-   images tell stories and how time becomes space. Surprisingly direct
-   training for storyboarding explainers.
+1. **Cole Nussbaumer Knaflic, *Storytelling with Data* (2015).** Book. Deciding
+   what to show, removing clutter, highlighting the one thing, and turning
+   data into a story. If you read only one book, read this one.
+2. **Kit's motion rules in this repo:**
+   [explainer-motion](../../.agents/skills/explainer-motion/SKILL.md),
+   [TECHNIQUES.md](../../.agents/skills/explainer-motion/TECHNIQUES.md) and
+   [STORY.md](../../.agents/skills/psychopomp/STORY.md). Free, about an hour.
+   The exact style you want to make, with numbers. Sections 1 and 2 of this
+   guide explain them.
+3. **Robin Williams, *The Non-Designer's Design Book*.** Book, short. Contrast,
+   repetition, alignment and proximity: the four principles behind every clean
+   frame. Written for people who think they can't design.
+4. **Alan Becker, *12 Principles of Animation*** (YouTube series, about an hour).
+   Every classic animation principle in a couple of minutes each.
+5. **Springs:** Josh Comeau's
+   [A Friendly Introduction to Spring Physics](https://www.joshwcomeau.com/animation/a-friendly-introduction-to-spring-physics/)
+   and Apple's [Animate with springs (WWDC23)](https://developer.apple.com/videos/play/wwdc2023/10158/).
+   Free, about an hour together. Springs are how Kit's work moves.
+6. **Edward Tufte, *Visual Explanations* (1997).** Book. How to show cause,
+   motion and process in images: the most explainer-relevant of Tufte's books.
+7. **Scott McCloud, *Understanding Comics* (1993).** Book, a comic. How a
+   sequence of images tells a story and how time becomes space: training for
+   storyboarding.
 
-### Animation and motion
+### Tier 2: next, they will change how you work
 
-- **Frank Thomas & Ollie Johnston, *The Illusion of Life: Disney Animation*
-  (1981).** Where the 12 principles come from.
-- **Richard Williams, *The Animator's Survival Kit* (2001).** Timing and
-  spacing taught by drawing; the bible of animators.
-- **Austin Shaw, *Design for Motion* (2nd ed., 2019).** Motion-design
-  fundamentals: composition, type, storyboards, styleframes.
-- **Val Head, *Designing Interface Animation* (2016).** Purposeful motion,
-  easing and choreography for interfaces.
-- **Josh Comeau, [A Friendly Introduction to Spring Physics](https://www.joshwcomeau.com/animation/a-friendly-introduction-to-spring-physics/).**
-  Interactive article on springs.
-- **Apple, [Animate with springs (WWDC23)](https://developer.apple.com/videos/play/wwdc2023/10158/).**
-  Why springs, how duration and bounce work, why they preserve velocity.
-- **Emil Kowalski, [animations.dev](https://animations.dev/learn)** and
-  [*Great animations*](https://emilkowal.ski/ui/great-animations). Product
-  motion taste; Kit cites both in PRIOR_ART.md.
-- **[easings.net](https://easings.net)** and **[cubic-bezier.com](https://cubic-bezier.com).** See and tweak curves.
-- **Alan Becker, *12 Principles of Animation* (YouTube series).** Each principle
-  in a couple of minutes.
-- **Martin Jonasson & Petri Purho, *Juice it or Lose it*
-  ([GDC Vault](https://gdcvault.com/play/1016487/))** and **Jan Willem Nijman,
-  *The Art of Screenshake*.** Two game-design talks about feedback, impact and
-  "feel". Explainer impacts use the same tricks, with more restraint.
-- **School of Motion** (articles and courses) and **Ben Marriott** (YouTube):
-  professional motion-design craft, mostly in After Effects.
+8. **Bret Victor, [Up and Down the Ladder of Abstraction](https://worrydream.com/LadderOfAbstraction/)
+   (2011).** Free interactive essay. Concrete example first, then generalise:
+   the way to explain a system.
+9. **Alberto Cairo, *How Charts Lie* (2019).** Book. Honest charts and how to
+   read and avoid misleading ones.
+10. **Randy Olson, *Houston, We Have a Narrative* (2015).** Book. The "And, But,
+    Therefore" structure for scripts.
+11. **Simon Brown, [the C4 model](https://c4model.com).** Free site. Zoom levels
+    for software diagrams: context, containers, components, code.
+12. **Mike Bostock, [Visualizing Algorithms](https://bost.ocks.org/mike/algorithms/)
+    (2014) and [Object Constancy](https://bost.ocks.org/mike/constancy/) (2012).**
+    Free essays. Animating processes, and keeping identity when data changes.
+13. **Freya Holmér, *The Beauty of Bézier Curves*** ([YouTube](https://youtu.be/aVwxzDHniEw)).
+    Free. The maths behind easing curves and paths, made visual.
+14. **Claus Wilke, *Fundamentals of Data Visualization* (2019),
+    [free online](https://clauswilke.com/dataviz/).** Keep it as a reference for
+    choosing and fixing charts rather than reading it cover to cover.
+15. **Hans Rosling, *The best stats you've ever seen* (TED, 2006).** Free. The
+    classic example of animated data told as a story.
+16. **Austin Shaw, *Design for Motion* (2nd ed., 2019).** Book. Motion-design
+    craft: composition, type, storyboards, styleframes.
+17. **Adam Wathan & Steve Schoger, *Refactoring UI*.** Book. Practical design
+    tactics for developers: spacing, hierarchy, colour, depth.
 
-### Visual explanation and data
+### Tier 3: deeper, when a topic grabs you
 
-- **Claus Wilke, *Fundamentals of Data Visualization* (2019),
-  [free online](https://clauswilke.com/dataviz/).** Clear rules for choosing and
-  fixing charts.
-- **Alberto Cairo, *How Charts Lie* (2019)**; also *The Functional Art* (2012)
-  and *The Truthful Art* (2016).
-- **Edward Tufte, *The Visual Display of Quantitative Information* (1983)** and
-  *Envisioning Information* (1990).
-- **Tamara Munzner, *Visualization Analysis and Design* (2014).** The academic
-  framework, if you want depth.
-- **Nancy Duarte, *DataStory* (2019)** and *Resonate* (2010). Turning data and
-  talks into narratives.
-- **Dan Roam, *The Back of the Napkin* (2008).** Sketching ideas to explain them.
-- **Mike Bostock, [Visualizing Algorithms](https://bost.ocks.org/mike/algorithms/)
-  (2014)** and [Object Constancy](https://bost.ocks.org/mike/constancy/) (2012).
-  Animated explanation of processes, by the author of D3.
-- **Bret Victor, [Up and Down the Ladder of Abstraction](https://worrydream.com/LadderOfAbstraction/)
-  (2011)**, *Explorable Explanations*, and the talk *Inventing on Principle* (2012).
-- **Simon Brown, [The C4 model](https://c4model.com).** Zoom levels for software diagrams.
-- **Hans Rosling, *The best stats you've ever seen* (TED, 2006).** The classic
-  example of animated data told as a story.
+- **Animation:** Frank Thomas & Ollie Johnston, *The Illusion of Life* (1981),
+  where the 12 principles come from; Richard Williams, *The Animator's Survival
+  Kit* (2001), timing and spacing taught by drawing; Val Head, *Designing
+  Interface Animation* (2016).
+- **Product motion:** Emil Kowalski, [animations.dev](https://animations.dev/learn)
+  (paid course) and his free article
+  [*Great animations*](https://emilkowal.ski/ui/great-animations).
+- **Impact and "feel":** Martin Jonasson & Petri Purho, *Juice it or Lose it*
+  ([GDC Vault](https://gdcvault.com/play/1016487/)), and Jan Willem Nijman,
+  *The Art of Screenshake*. Game talks; explainers use the same tricks with
+  more restraint.
+- **Sound:** Michel Chion, *Audio-Vision: Sound on Screen* (2nd ed. 2019).
+- **Data, in depth:** Tufte, *The Visual Display of Quantitative Information*
+  (1983) and *Envisioning Information* (1990); Cairo, *The Functional Art*
+  (2012) and *The Truthful Art* (2016); Tamara Munzner, *Visualization Analysis
+  and Design* (2014).
+- **Presenting and story:** Nancy Duarte, *DataStory* (2019) and *Resonate*
+  (2010); Dan Roam, *The Back of the Napkin* (2008); Pixar in a Box, *The Art of
+  Storytelling* (free on Khan Academy); Walter Murch, *In the Blink of an Eye*.
+- **Type and colour:** Ellen Lupton, *Thinking with Type*; Josef Albers,
+  *Interaction of Color*.
+- **Craft tutorials:** School of Motion and Ben Marriott (mostly After Effects).
 - **Papers:** Cleveland & McGill, *Graphical Perception* (1984); Heer &
   Robertson, *Animated Transitions in Statistical Data Graphics* (2007); Segel &
-  Heer, *Narrative Visualization: Telling Stories with Data* (2010).
+  Heer, *Narrative Visualization: Telling Stories with Data* (2010); Bret
+  Victor, *Explorable Explanations* and the talk *Inventing on Principle* (2012).
 
-### Story and editing
+### All the time: people and sites to study
 
-- **Randy Olson, *Houston, We Have a Narrative* (2015).** The ABT structure.
-- **Pixar in a Box, *The Art of Storytelling*** (free on Khan Academy).
-- **Walter Murch, *In the Blink of an Eye*.** A film editor on why cuts work.
-
-### Sound
-
-- **Michel Chion, *Audio-Vision: Sound on Screen*** (2nd ed. 2019, foreword by
-  Walter Murch). Synchresis and how sound changes what we see.
-
-### Type and colour
-
-- **Ellen Lupton, *Thinking with Type*.** Typography basics, with examples.
-- **Josef Albers, *Interaction of Color*.** How colours change each other.
-
-### People and sites to study (watch, then step frame by frame)
+Watch, then step through frame by frame and write down what you see.
 
 - **Kit Langton**: Effect Institute (our fork) and the films in this repo.
 - **3Blue1Brown** (Grant Sanderson) and **[Manim](https://docs.manim.community)**.
 - **aarthificial** and **[Motion Canvas](https://motioncanvas.io)**.
-- **Freya Holmér**: *The Beauty of Bézier Curves*, *The Continuity of Splines*.
 - **[Bartosz Ciechanowski](https://ciechanow.ski)**: interactive explanations of
   mechanical and physical things; the gold standard.
 - **[Red Blob Games](https://www.redblobgames.com)** (Amit Patel): interactive
   algorithm explanations.
 - **[The Pudding](https://pudding.cool)**: visual essays with data.
 - **[Nicky Case](https://ncase.me)**: playable explanations.
+- **Tools:** [easings.net](https://easings.net) and
+  [cubic-bezier.com](https://cubic-bezier.com) to see and tweak curves.
 
 ---
 
