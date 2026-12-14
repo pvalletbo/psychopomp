@@ -825,28 +825,80 @@ Watch, then step through frame by frame and write down what you see.
 
 ## 7. Running the lessons
 
-You need a recent Rust toolchain and a GPU. FFmpeg with `libx264` is only needed
-for MP4. Psychopomp is tested on macOS; on Linux it builds and renders frames
-too (these images were made on Linux with a software Vulkan driver).
+### Where they are
+
+| Lesson | Source (edit this) | What running it writes |
+| --- | --- | --- |
+| Timing and spacing | [`scenes/learn-spacing/src/main.rs`](../../scenes/learn-spacing/src/main.rs) | `target/learn-spacing.json` |
+| Choreography | [`scenes/learn-choreography/src/main.rs`](../../scenes/learn-choreography/src/main.rs) | `target/learn-choreography.json` |
+| Kit's hello example | [`scenes/hello/src/main.rs`](../../scenes/hello/src/main.rs) | `target/hello.json` |
+
+Each lesson is a tiny Rust program. Running it doesn't draw anything; it writes
+a Scene Plan (JSON). The `psychopomp` renderer or Studio then plays that plan.
+
+### Set up once
+
+You need Git, a Rust toolchain from [rustup.rs](https://rustup.rs), and a GPU.
+
+- **macOS** (what Kit tests on): that's all for watching. For MP4 export, also
+  `brew install ffmpeg`.
+- **Linux:** also install the keyboard library and a Vulkan driver, for example
+  `sudo apt install libxkbcommon-dev mesa-vulkan-drivers`, and FFmpeg for MP4.
 
 ```sh
-cargo run -p psychopomp-learn-spacing                      # writes target/learn-spacing.json
-cargo run -p psychopomp-learn-choreography                 # writes target/learn-choreography.json
+git clone https://github.com/pvalletbo/psychopomp
+cd psychopomp
+git checkout learn-motion-graphics
+```
 
+The first build compiles a few hundred crates and takes a while. Later runs are fast.
+
+### Watch a lesson in Studio
+
+```sh
+cargo run -p psychopomp-learn-spacing                                   # write the plan (under a second)
+cargo run --release -p psychopomp-studio -- --plan target/learn-spacing.json
+```
+
+Studio opens a window with the animation and a scrubber:
+
+| Key | Action |
+| --- | --- |
+| Space | Play / pause |
+| R | Replay from the start |
+| ← / → | Step one frame back / forward (this is how animators study motion) |
+| S | Toggle motion blur |
+| ⌘⇧K | Show the tuning knobs (macOS) |
+
+The same works for `learn-choreography` and `hello`; change the names.
+
+### The edit loop
+
+1. Change something in the lesson's `main.rs`.
+2. Run `cargo run -p psychopomp-learn-spacing` again to rewrite the plan.
+3. Close Studio and open it again (it doesn't reload a changed plan by itself).
+
+### Make a video or stills
+
+```sh
+cargo run --release -- plan render target/learn-choreography.json output/choreography.mp4 --theme neutral
 cargo run --release -- plan onion target/learn-spacing.json 0.4:1.8:0.1 output/onion.png --theme neutral
 cargo run --release -- plan strip target/learn-choreography.json 0.35,0.6,1.0,1.3,1.8,2.4,3.5,4.0 \
   output/strip.png --cols 4 --width 640 --shutter --theme neutral
-cargo run --release -- plan render target/learn-choreography.json output/choreography.mp4 --theme neutral
-cargo run --release -- plan present target/learn-spacing.json --speed 0.25   # watch it in slow motion
 ```
 
-Things to try, in order:
+`plan render` needs FFmpeg with `libx264`; `plan onion` and `plan strip` don't.
+(`plan present` isn't for these lessons: it plays scenes that declare
+presentation steps, like Kit's `interactive-showcase`.)
+
+### Things to try, in order
 
 1. In `learn-spacing`, change `MOVE_SECONDS` to 0.4 and 2.0. Which curves still
    feel good at each speed?
 2. Give the bouncy spring 0.6 bounce. When does lively become silly?
-3. In `learn-choreography`, change `STAGGER` to 40 ms and to 400 ms. Find
-   the point where it stops reading as one group.
+3. In `learn-choreography`, replace `STAGGER` in the `stagger(...)` call with
+   `millis(40)`, then `millis(400)`. Find the point where it stops reading as
+   one group.
 4. Add a reply that travels back from the API to the client once the
    database has answered: declare
    `StageElement::packet("good-reply", "good-wire-1").reversed()`, send it at
