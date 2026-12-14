@@ -2782,6 +2782,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "psychopomp-learn-choreography"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "psychopomp",
+ "serde_json",
+]
+
+[[package]]
+name = "psychopomp-learn-spacing"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "psychopomp",
+ "serde_json",
+]
+
+[[package]]
 name = "psychopomp-loupe"
 version = "0.1.0"
 dependencies = [
