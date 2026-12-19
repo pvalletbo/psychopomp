@@ -1718,7 +1718,7 @@ impl StageElement {
 /// `post.flash` washes it toward white (0..1), for impacts that blind.
 /// The camera's orientation, zoom, pivot, and handheld sway are described in
 /// [`Camera`] and [`CameraRig`]; `camera.track.<id>` weights also count.
-pub const STAGE_PROPERTIES: [&str; 23] = [
+pub const STAGE_PROPERTIES: [&str; 26] = [
     "camera.x",
     "camera.y",
     "camera.z",
@@ -1742,6 +1742,9 @@ pub const STAGE_PROPERTIES: [&str; 23] = [
     "post.rewind",
     "post.zoom",
     "post.flash",
+    "post.threshold",
+    "post.scanlines",
+    "post.curvature",
 ];
 
 impl StagePost {
@@ -1759,6 +1762,10 @@ impl StagePost {
             "post.exposure" => 1.0,
             "post.rewind" => -1.0,
             "post.chroma" | "post.zoom" | "post.flash" => 0.0,
+            // Bloom lifts only light above this (linear, max channel); lower
+            // it to make ordinary palette ink glow, as phosphor lines do.
+            "post.threshold" => 0.95,
+            "post.scanlines" | "post.curvature" => 0.0,
             _ => return None,
         })
     }

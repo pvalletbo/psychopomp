@@ -43,6 +43,35 @@ impl SvgArt {
         &self.0
     }
 
+    /// The document's size in art units, from its root `width`/`height` or
+    /// else its `viewBox`, as the renderer sizes it; `None` if neither parses.
+    /// The camera frames art by this box.
+    pub fn view_size(&self) -> Option<[f32; 2]> {
+        let start = self.0.find("<svg")?;
+        let root = &self.0[start..start + self.0[start..].find('>')?];
+        let attribute = |name: &str| {
+            let at = root.find(&format!(" {name}=\""))? + name.len() + 3;
+            Some(&root[at..at + root[at..].find('"')?])
+        };
+        let number = |name: &str| {
+            attribute(name)?
+                .trim_end_matches("px")
+                .trim()
+                .parse::<f32>()
+                .ok()
+        };
+        if let (Some(w), Some(h)) = (number("width"), number("height")) {
+            return Some([w, h]);
+        }
+        let view = attribute("viewBox")?
+            .split(|c: char| c == ',' || c.is_whitespace())
+            .filter(|part| !part.is_empty())
+            .map(str::parse::<f32>)
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .ok()?;
+        (view.len() == 4 && view[2] > 0.0 && view[3] > 0.0).then(|| [view[2], view[3]])
+    }
+
     pub fn validate(&self) -> Result<()> {
         ensure!(self.0.contains("<svg"), "art is not an SVG document");
         Ok(())
@@ -705,5 +734,21 @@ mod tests {
         assert_eq!(start.paths[0].fill.unwrap()[3], 0.0);
         assert!(start.paths[0].subpaths[0].signed_area().abs() < 1e-3);
         assert_eq!(morph.at(1.0).paths[0].fill, one.paths[0].fill);
+    }
+}
+
+#[cfg(test)]
+mod view_size_tests {
+    use super::SvgArt;
+
+    #[test]
+    fn view_size_reads_view_box_or_dimensions() {
+        let boxed = SvgArt::new(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 316 236"><path d="M0 0"/></svg>"#,
+        );
+        assert_eq!(boxed.view_size(), Some([316.0, 236.0]));
+        let sized = SvgArt::new(r#"<svg width="40px" height="20" viewBox="0,0,4,2"/>"#);
+        assert_eq!(sized.view_size(), Some([40.0, 20.0]));
+        assert_eq!(SvgArt::new("<svg/>").view_size(), None);
     }
 }

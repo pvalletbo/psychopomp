@@ -1204,7 +1204,7 @@ their fuller documentation elsewhere.
   `backdrop`). Channels are `<element>.<property>` (for example `service.shatter`,
   `link.draw`, `probe.age`, `client.blur|content`) and `camera.x|y|z|focus|dof|shake|quake|kick-x|kick-y|punch`,
    `camera.yaw|pitch|roll|zoom|pivot|handheld`, `camera.track.<id>`,
-   `post.bloom|chroma|exposure|vignette|rewind|zoom|flash`. `post.rewind` is a 1.4-second local
+   `post.bloom|chroma|exposure|vignette|rewind|zoom|flash|threshold|scanlines|curvature`. `post.threshold` (0.95) is the brightness above which light blooms; lower it (about 0.3) so ordinary palette ink glows like phosphor (`scenes/scope-bench`). `post.scanlines` (0..1) darkens the gaps between CRT raster lines and `post.curvature` (0..0.5) bulges the frame like tube glass, blacking out the corners that fall off it. `post.rewind` is a 1.4-second local
    age for VHS rewind interference (-1 inactive). `camera.quake` is sustained
    trauma (0..2) added to a jolt's `shake`; `post.zoom` is a radial streak toward
    the frame center (0..0.5); `post.flash` washes the frame toward white (0..1). Cards also take the deletion
@@ -1363,7 +1363,7 @@ their fuller documentation elsewhere.
   - `art` (`scenes/art`; `cargo run -p psychopomp-art` writes `target/art.json`):
     vector artwork. `art` is an SVG document embedded in the plan
     (`SvgArt::new(svg)` or `SvgArt::from_file(path)`), parsed at preflight and
-    drawn centered on `at` in its own size units (use `scale` to resize). Every
+    drawn centered on `at` in its own size units (use `scale` to resize); the camera frames it by that box (its root `width`/`height`, else its `viewBox`). Every
     path keeps its own fill and stroke; gradients in the SVG fill with their
     mean color, and text and images are ignored. `fill` (any `Paint`,
     `.paint(..)`) repaints the paths the SVG fills, its gradient spanning the

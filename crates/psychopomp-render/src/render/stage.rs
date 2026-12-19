@@ -1782,7 +1782,7 @@ fn post_settings(
 ) -> [[f32; 4]; 5] {
     let params = [
         read(plan, value, "post.bloom").max(0.0),
-        0.95,
+        read(plan, value, "post.threshold").clamp(0.0, 4.0),
         0.25,
         read(plan, value, "post.exposure").max(0.0),
     ];
@@ -1817,8 +1817,8 @@ fn post_settings(
     let motion = [
         read(plan, value, "post.zoom").clamp(0.0, 0.5),
         read(plan, value, "post.flash").clamp(0.0, 1.0),
-        0.0,
-        0.0,
+        read(plan, value, "post.scanlines").clamp(0.0, 1.0),
+        read(plan, value, "post.curvature").clamp(0.0, 0.5),
     ];
     [params, grade, shock, rewind, motion]
 }

@@ -11,7 +11,7 @@ struct Post {
     look: vec4<f32>,   // chroma, vignette, grain, frame seed
     shock: vec4<f32>,  // center pixels, burst age (-1 inactive), projected scale
     rewind: vec4<f32>, // VHS rewind age (-1 inactive), background luminance, camera roll (radians), punch-in
-    motion: vec4<f32>, // radial zoom streak (fraction toward the center), white flash, 0, 0
+    motion: vec4<f32>, // radial zoom streak (fraction toward the center), white flash, CRT scanlines, CRT curvature
 };
 
 @group(0) @binding(0) var<uniform> post: Post;
@@ -144,6 +144,17 @@ fn composite(in: VOut) -> @location(0) vec4<f32> {
         -from_center.x * sin(roll) + from_center.y * cos(roll),
     );
     var uv = turned / zoom / size + vec2<f32>(0.5);
+    // CRT curvature: a barrel bulge, the frame's corners falling off the tube.
+    let bulge = post.motion.w;
+    var outside = 0.0;
+    if bulge > 0.0 {
+        let d = uv - vec2<f32>(0.5);
+        let aspect = vec2<f32>(size.x / size.y, 1.0);
+        let r2 = dot(d * aspect, d * aspect);
+        uv = vec2<f32>(0.5) + d * (1.0 - bulge * 0.25 + bulge * r2 * 0.35);
+        let edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+        outside = 1.0 - smoothstep(0.0, 0.004, edge);
+    }
     var pressure = 0.0;
     if post.shock.z >= 0.0 {
         let scale = max(post.shock.w, 0.01);
@@ -181,6 +192,18 @@ fn composite(in: VOut) -> @location(0) vec4<f32> {
     color = rolloff(color);
     // A flash washes the developed frame toward white; the vignette still frames it.
     color = mix(color, vec3<f32>(1.0), clamp(post.motion.y, 0.0, 1.0));
+
+    // CRT scanlines: dark gaps between raster lines, about 3 px at 1080p,
+    // breathing brighter where the light is strong as real phosphor does.
+    let lines = post.motion.z;
+    if lines > 0.0 {
+        let period = max(size.y / 360.0, 2.0);
+        let phase = cos(uv.y * size.y / period * 6.2831853);
+        let luma = dot(color, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let depth = lines * (1.0 - 0.5 * smoothstep(0.2, 1.0, luma));
+        color = color * (1.0 - depth * (0.5 + 0.5 * phase));
+    }
+    color = color * (1.0 - outside);
 
     let centered = (in.uv - vec2<f32>(0.5)) * vec2<f32>(1.0, 0.82);
     let vignette = 1.0 - post.look.y * smoothstep(0.28, 0.95, length(centered) * 1.35);

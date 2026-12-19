@@ -408,12 +408,13 @@ fn footprint(element: &StageElement, at: Vec3, scale: f32) -> Option<Footprint> 
             let (center, half) = clip.as_ref()?.local_extent()?;
             (half, center)
         }
+        // Art frames by its document box, centered on `at` as it is drawn.
+        StageElement::Art { art, .. } => (Vec2::from(art.view_size()?) * 0.5, Vec2::ZERO),
         StageElement::Beam { .. }
         | StageElement::Packet { .. }
         | StageElement::Path { .. }
         | StageElement::Bolt { .. }
         | StageElement::Shield { .. }
-        | StageElement::Art { .. }
         | StageElement::Backdrop { .. } => return None,
     };
     Some(Footprint {
