@@ -19,16 +19,130 @@ use psychopomp::{
     stage::{Move, StageElement, StagePlan, StagePost},
 };
 
-/// Phosphor green for every line in the world.
-const GREEN: &str = "#3CF57E";
-/// The hot core of the beam.
-const PHOSPHOR: &str = "#D2FFE0";
-/// The one accent: Tubby's filament.
-const AMBER: &str = "#FFB347";
+/// One look for the shot: every line's ink, by role. Brightness carries
+/// depth (the room dim, the props bright, the trace hottest), and the
+/// characters take their own inks so they read as actors, not scenery.
+#[derive(Clone, Copy)]
+struct Palette {
+    name: &'static str,
+    /// Backdrop light: a radial glow from `[0]` at the scope to `[1]` at the edges.
+    sky: [&'static str; 2],
+    room: &'static str,
+    room_opacity: f32,
+    props: &'static str,
+    graticule: &'static str,
+    trace: &'static str,
+    beam: &'static str,
+    tubby: &'static str,
+    heart: &'static str,
+    ohm: &'static str,
+    text: &'static str,
+}
+
+const PALETTES: [Palette; 4] = [
+    // The original green, refined: amber signal, cyan heart, mint characters.
+    Palette {
+        name: "phosphor",
+        sky: ["#0B2416", "#000000"],
+        room: "#2FA85E",
+        room_opacity: 0.45,
+        props: "#3CF57E",
+        graticule: "#1E7A44",
+        trace: "#FFB347",
+        beam: "#FFF1C9",
+        tubby: "#C9FFE0",
+        heart: "#6CF0FF",
+        ohm: "#9DFFC4",
+        text: "#C9FFE0",
+    },
+    // An amber CRT: warm room, green signal, cyan heart.
+    Palette {
+        name: "amber",
+        sky: ["#24140A", "#000000"],
+        room: "#B86E1C",
+        room_opacity: 0.45,
+        props: "#FFB347",
+        graticule: "#7A4A12",
+        trace: "#7CFF9E",
+        beam: "#E9FFEE",
+        tubby: "#FFE2B0",
+        heart: "#6CF0FF",
+        ohm: "#FFD08A",
+        text: "#FFE2B0",
+    },
+    // Radar night: a blue room, a green scope, warm characters.
+    Palette {
+        name: "radar",
+        sky: ["#0A1A33", "#000000"],
+        room: "#3D7BC2",
+        room_opacity: 0.45,
+        props: "#5CC8FF",
+        graticule: "#1F4D7A",
+        trace: "#7CFFB0",
+        beam: "#E6FFF2",
+        tubby: "#FFD27A",
+        heart: "#FF6B5E",
+        ohm: "#FF9E7A",
+        text: "#CDEBFF",
+    },
+    // Signal station: teal room, aqua props, amber trace, cartoon-colored cast.
+    Palette {
+        name: "signal",
+        sky: ["#0B2026", "#000000"],
+        room: "#3A8A8A",
+        room_opacity: 0.4,
+        props: "#4FF2C2",
+        graticule: "#1F6B5C",
+        trace: "#FFB347",
+        beam: "#FFF4D6",
+        tubby: "#FF8FB1",
+        heart: "#FFD166",
+        ohm: "#8AB4FF",
+        text: "#E8F6F0",
+    },
+];
+
+fn palette() -> Palette {
+    let name = std::env::args().nth(2).unwrap_or_else(|| "phosphor".into());
+    PALETTES
+        .into_iter()
+        .find(|p| p.name == name)
+        .unwrap_or_else(|| panic!("unknown palette '{name}'"))
+}
+
+impl Palette {
+    /// The ink for an art element (or its glow twin), by id.
+    fn ink(&self, id: &str) -> &'static str {
+        let id = id.trim_end_matches("-glow");
+        match id {
+            "bench" => self.room,
+            "graticule" => self.graticule,
+            "trace" => self.trace,
+            "beam" => self.beam,
+            "tubby-heart" => self.heart,
+            _ if id.starts_with("tubby") => self.tubby,
+            _ if id.starts_with("ohm") => self.ohm,
+            _ => self.props,
+        }
+    }
+}
+
+/// `hex` scaled toward black by `k`.
+fn shade(hex: &str, k: f32) -> String {
+    let rgb = psychopomp::paint::parse_hex_rgb(hex).expect("palette hex");
+    let c = |v: u8| ((v as f32) * k).round().clamp(0.0, 255.0) as u8;
+    format!("#{:02X}{:02X}{:02X}", c(rgb[0]), c(rgb[1]), c(rgb[2]))
+}
+
+/// Replace every `INK` in an art (and its morphs) with `color`.
+fn inked(element: StageElement, color: &str) -> StageElement {
+    let json = serde_json::to_string(&element).expect("element serializes");
+    serde_json::from_str(&json.replace("INK", color)).expect("element parses")
+}
 
 fn svg(w: f32, h: f32, body: &str) -> SvgArt {
     SvgArt::new(format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}"><g fill="none" stroke="{GREEN}" stroke-linecap="round" stroke-linejoin="round">{body}</g></svg>"#
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}"><g fill="none" stroke="INK" stroke-linecap="round" stroke-linejoin="round">{body}</g></svg>"#
     ))
 }
 
@@ -185,7 +299,7 @@ fn eyes(open: bool, gap: f32, r: f32) -> SvgArt {
     let body = if open {
         format!(
             r#"<circle stroke-width="2.6" cx="{l}" cy="20" r="{r}"/><circle stroke-width="2.6" cx="{rr}" cy="20" r="{r}"/>
-               <circle fill="{GREEN}" stroke-width="1" cx="{:.1}" cy="22" r="{:.1}"/><circle fill="{GREEN}" stroke-width="1" cx="{:.1}" cy="22" r="{:.1}"/>"#,
+               <circle fill="INK" stroke-width="1" cx="{:.1}" cy="22" r="{:.1}"/><circle fill="INK" stroke-width="1" cx="{:.1}" cy="22" r="{:.1}"/>"#,
             l + 3.0,
             r * 0.4,
             rr + 3.0,
@@ -194,7 +308,7 @@ fn eyes(open: bool, gap: f32, r: f32) -> SvgArt {
     } else {
         format!(
             r#"<path stroke-width="2.6" d="M{} 21 Q{l} 25 {} 21"/><path stroke-width="2.6" d="M{} 21 Q{rr} 25 {} 21"/>
-               <circle fill="{GREEN}" stroke-width="1" cx="{l}" cy="22" r="0.5"/><circle fill="{GREEN}" stroke-width="1" cx="{rr}" cy="22" r="0.5"/>"#,
+               <circle fill="INK" stroke-width="1" cx="{l}" cy="22" r="0.5"/><circle fill="INK" stroke-width="1" cx="{rr}" cy="22" r="0.5"/>"#,
             l - r,
             l + r,
             rr - r,
@@ -226,9 +340,9 @@ fn tubby_arm() -> SvgArt {
 }
 
 fn filament() -> SvgArt {
-    SvgArt::new(format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30"><path fill="none" stroke="{AMBER}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M6 22 L15 8 L24 22 L33 8 L42 22 L51 8"/></svg>"#
-    ))
+    SvgArt::new(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30"><path fill="none" stroke="INK" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M6 22 L15 8 L24 22 L33 8 L42 22 L51 8"/></svg>"#,
+    )
 }
 
 /// Ohm the multimeter, 190 × 240, centered on the rig.
@@ -269,7 +383,7 @@ fn ohm_eyes(open: bool) -> SvgArt {
         100.0,
         40.0,
         &format!(
-            r#"<rect fill="{GREEN}" stroke-width="1" x="26" y="{y}" width="12" height="{h}" rx="1"/><rect fill="{GREEN}" stroke-width="1" x="62" y="{y}" width="12" height="{h}" rx="1"/>"#
+            r#"<rect fill="INK" stroke-width="1" x="26" y="{y}" width="12" height="{h}" rx="1"/><rect fill="INK" stroke-width="1" x="62" y="{y}" width="12" height="{h}" rx="1"/>"#
         ),
     )
 }
@@ -286,11 +400,11 @@ fn ohm_mouth(open: bool) -> SvgArt {
     )
 }
 
-fn subtitle(id: &str, text: &str) -> Result<StageElement> {
+fn subtitle(id: &str, text: &str, color: &str) -> Result<StageElement> {
     Ok(serde_json::from_value(serde_json::json!({
         "kind": "type", "id": id, "at": [960, 968, 0],
         "spec": { "text": text, "face": "mono", "size": 36, "align": "center",
-                  "paint": serde_json::to_value(Paint::hex(GREEN))? }
+                  "paint": serde_json::to_value(Paint::hex(color))? }
     }))?)
 }
 
@@ -314,7 +428,7 @@ const LINES: [(&str, &str, f64, f64); 4] = [
 /// Phosphor glow: every art gets a wider, blurred twin drawn just behind it.
 /// The Stage's bloom only lifts light brighter than the palette, so a line's
 /// halo is drawn here, and every write to an art is mirrored onto its twin.
-fn with_glow(element: StageElement) -> Vec<StageElement> {
+fn with_glow(element: StageElement, palette: &Palette) -> Vec<StageElement> {
     match element {
         StageElement::Group {
             id,
@@ -327,9 +441,14 @@ fn with_glow(element: StageElement) -> Vec<StageElement> {
             at,
             pivot,
             clip,
-            children: children.into_iter().flat_map(with_glow).collect(),
+            children: children
+                .into_iter()
+                .flat_map(|c| with_glow(c, palette))
+                .collect(),
         }],
-        StageElement::Art { .. } => {
+        StageElement::Art { ref id, .. } => {
+            let ink = palette.ink(id);
+            let element = inked(element, ink);
             let mut glow = element.clone();
             let StageElement::Art {
                 id, stroke, width, ..
@@ -337,13 +456,8 @@ fn with_glow(element: StageElement) -> Vec<StageElement> {
             else {
                 unreachable!()
             };
-            let color = match id.as_str() {
-                "tubby-heart" => "#A86A1E",
-                "beam" => "#7FCF98",
-                _ => "#1F9E50",
-            };
             *id = format!("{id}-glow");
-            *stroke = Some(Paint::hex(color));
+            *stroke = Some(Paint::hex(&shade(ink, 0.55)));
             *width = Some(GLOW_WIDTH);
             vec![glow, element]
         }
@@ -367,17 +481,21 @@ fn arts(plan: &StagePlan) -> Vec<String> {
     out
 }
 
-fn stage() -> Result<StagePlan> {
+fn stage(palette: &Palette) -> Result<StagePlan> {
     let mut elements = vec![
+        StageElement::backdrop(
+            "sky",
+            Paint::radial_hex([0.36, 0.45], 0.8, palette.sky[0], palette.sky[1]),
+        ),
         StageElement::art("bench", [960.0, 540.0, 0.0], bench()).trim_mode(TrimMode::Sequence),
         StageElement::art("scope", [700.0, 520.0, 0.0], scope()).trim_mode(TrimMode::Sequence),
         StageElement::art("graticule", SCREEN, graticule()),
-        StageElement::art("trace", SCREEN, trace_art(sine, GREEN, 2.6))
-            .morph_to(trace_art(heartbeat, GREEN, 2.6))
-            .morph_to(trace_art(sine, GREEN, 2.6)),
-        StageElement::art("beam", SCREEN, trace_art(sine, PHOSPHOR, 4.0))
-            .morph_to(trace_art(heartbeat, PHOSPHOR, 4.0))
-            .morph_to(trace_art(sine, PHOSPHOR, 4.0)),
+        StageElement::art("trace", SCREEN, trace_art(sine, "INK", 2.6))
+            .morph_to(trace_art(heartbeat, "INK", 2.6))
+            .morph_to(trace_art(sine, "INK", 2.6)),
+        StageElement::art("beam", SCREEN, trace_art(sine, "INK", 4.0))
+            .morph_to(trace_art(heartbeat, "INK", 4.0))
+            .morph_to(trace_art(sine, "INK", 4.0)),
         StageElement::art("tube-a", [1130.0, 600.0, 0.0], tube()),
         StageElement::art("tube-b", [1222.0, 592.0, 0.0], tube()),
         StageElement::group("tubby", TUBBY)
@@ -413,9 +531,12 @@ fn stage() -> Result<StagePlan> {
         "stroke": "muted"
     }))?);
     for (k, (_, text, _, _)) in LINES.iter().enumerate() {
-        elements.push(subtitle(&format!("line-{k}"), text)?);
+        elements.push(subtitle(&format!("line-{k}"), text, palette.text)?);
     }
-    let elements = elements.into_iter().flat_map(with_glow).collect();
+    let elements = elements
+        .into_iter()
+        .flat_map(|e| with_glow(e, palette))
+        .collect();
     Ok(StagePlan {
         post: StagePost {
             bloom: 0.85,
@@ -487,7 +608,8 @@ fn blink(score: &mut Score, stage: &Stage, eyes: &str, at: f64) {
 }
 
 fn main() -> Result<()> {
-    let plan = stage()?;
+    let palette = palette();
+    let plan = stage(&palette)?;
     let glowing = arts(&plan)
         .into_iter()
         .filter(|id| !id.ends_with("-glow"))
@@ -506,7 +628,7 @@ fn main() -> Result<()> {
 
     // Everything starts dark; the world traces on like a beam drawing it.
     for (id, opacity) in [
-        ("bench", 0.28),
+        ("bench", palette.room_opacity),
         ("scope", 1.0),
         ("tube-a", 0.6),
         ("tube-b", 0.6),
@@ -557,7 +679,7 @@ fn main() -> Result<()> {
 
     // The screen wakes: graticule, then a trace drawn by a sweeping hot beam.
     on(&mut score, seconds(2.5), "graticule.opacity", |p| {
-        stage.ease(p, 0.35, 0.4, Ease::GLIDE)
+        stage.ease(p, 0.8, 0.4, Ease::GLIDE)
     });
     on(&mut score, seconds(2.7), "trace.opacity", |p| {
         stage.set(p, 0.75)
