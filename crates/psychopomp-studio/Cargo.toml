@@ -16,7 +16,7 @@ hot = ["rune/hot"]
 anyhow = "1.0"
 psychopomp = { path = "../psychopomp" }
 psychopomp-render = { path = "../psychopomp-render" }
-rune = { workspace = true }
+rune = { workspace = true, default-features = true }
 rune-kit = { workspace = true }
 rune-knobs = { workspace = true, features = ["panel"] }
 rune-mac = { workspace = true }
