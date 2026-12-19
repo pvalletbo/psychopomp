@@ -323,3 +323,101 @@ pub fn small_type(
                   "paint": serde_json::to_value(Paint::hex(color))? }
     }))?)
 }
+
+/// The scope's glass: the dark tube face the screen's light lives on.
+pub fn screen_glass() -> SvgArt {
+    SvgArt::new(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 316 236"><rect fill="BG" stroke="none" x="0" y="0" width="316" height="236" rx="34"/></svg>"#,
+    )
+}
+
+/// Graph paper: a fine grid every 24 px with a heavier line every fifth.
+pub fn graph_paper() -> SvgArt {
+    let (w, h, step) = (2400.0_f32, 1400.0_f32, 24.0_f32);
+    let mut fine = String::new();
+    let mut bold = String::new();
+    let mut k = 0;
+    let mut x = 0.0;
+    while x <= w {
+        let line = format!("M{x} 0 L{x} {h} ");
+        if k % 5 == 0 {
+            bold.push_str(&line)
+        } else {
+            fine.push_str(&line)
+        }
+        x += step;
+        k += 1;
+    }
+    k = 0;
+    let mut y = 0.0;
+    while y <= h {
+        let line = format!("M0 {y} L{w} {y} ");
+        if k % 5 == 0 {
+            bold.push_str(&line)
+        } else {
+            fine.push_str(&line)
+        }
+        y += step;
+        k += 1;
+    }
+    SvgArt::new(format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}"><path fill="none" stroke="INK" stroke-width="0.8" d="{fine}"/><path fill="none" stroke="INK" stroke-width="1.4" d="{bold}"/></svg>"#
+    ))
+}
+
+/// Line boil: the same drawing with every coordinate nudged by up to
+/// `amount` units, deterministically from `seed`. Cycling a drawing through a
+/// few boiled copies makes it shimmer like hand-inked animation, where each
+/// frame is traced again. Only geometry moves (`d`, `x`, `y`, `cx`, `cy`, `r`);
+/// stroke widths and the view box stay put.
+pub fn boil(art: &SvgArt, amount: f32, seed: u32) -> SvgArt {
+    const GEOMETRY: [&str; 6] = ["d", "x", "y", "cx", "cy", "r"];
+    let src = art.svg();
+    let mut out = String::with_capacity(src.len());
+    let mut n: u32 = seed.wrapping_mul(2_654_435_761);
+    let mut rest = src;
+    while let Some(eq) = rest.find("=\"") {
+        let (head, tail) = rest.split_at(eq + 2);
+        out.push_str(head);
+        let name_start = head[..eq]
+            .rfind([' ', '<', '\n', '\t'])
+            .map_or(0, |i| i + 1);
+        let name = &head[name_start..eq];
+        let end = tail.find('"').unwrap_or(tail.len());
+        let (value, after) = tail.split_at(end);
+        if GEOMETRY.contains(&name) {
+            let mut token = String::new();
+            let mut flush = |token: &mut String, out: &mut String| {
+                if let Ok(v) = token.parse::<f32>() {
+                    n ^= n << 13;
+                    n ^= n >> 17;
+                    n ^= n << 5;
+                    let jitter = (n as f32 / u32::MAX as f32 - 0.5) * 2.0 * amount;
+                    let v = if name == "r" {
+                        (v + jitter * 0.5).max(0.5)
+                    } else {
+                        v + jitter
+                    };
+                    out.push_str(&format!("{v:.2}"));
+                } else {
+                    out.push_str(token);
+                }
+                token.clear();
+            };
+            for c in value.chars() {
+                if c.is_ascii_digit() || c == '.' || (c == '-' && token.is_empty()) {
+                    token.push(c);
+                } else {
+                    flush(&mut token, &mut out);
+                    out.push(c);
+                }
+            }
+            flush(&mut token, &mut out);
+        } else {
+            out.push_str(value);
+        }
+        rest = after;
+    }
+    out.push_str(rest);
+    SvgArt::new(out)
+}

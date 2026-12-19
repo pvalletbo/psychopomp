@@ -21,7 +21,7 @@ use anyhow::Result;
 use art::*;
 use palettes::Palette;
 use psychopomp::{
-    art::TrimMode,
+    art::{SvgArt, TrimMode},
     author::{PlanBuilder, SECOND, seconds},
     canvas::CanvasPlan,
     math::easing::Ease,
@@ -74,21 +74,72 @@ fn inked(element: StageElement, palette: &Palette) -> StageElement {
         StageElement::Art { ref id, .. } => {
             let ink = palette.ink(id);
             let json = serde_json::to_string(&element).expect("art serializes");
-            serde_json::from_str(&json.replace("INK", ink).replace("BG", palette.bg))
+            serde_json::from_str(&json.replace("INK", ink).replace("BG", palette.bg_for(id)))
                 .expect("art parses")
         }
         other => other,
     }
 }
 
+/// The drawings that boil (redraw with a wobble) in a hand-inked palette.
+const BOILING: [&str; 8] = [
+    "bench",
+    "scope",
+    "tube-a",
+    "tube-b",
+    "tubby-body",
+    "tubby-arm-art",
+    "ohm-body",
+    "tubby-heart",
+];
+/// Redraws per second while boiling: on threes at 24 fps.
+const BOIL_RATE: f64 = 8.0;
+
+/// An art element that, in a boiling palette, carries two redrawn copies of
+/// itself as morph targets for the boil to cycle through.
+fn sketch(id: &str, at: [f32; 3], art: SvgArt, palette: &Palette) -> StageElement {
+    let element = StageElement::art(id, at, art.clone());
+    if palette.boil > 0.0 && BOILING.contains(&id) {
+        element
+            .morph_to(boil(&art, palette.boil, 1))
+            .morph_to(boil(&art, palette.boil, 2))
+    } else {
+        element
+    }
+}
+
 fn stage(palette: &Palette) -> Result<StagePlan> {
-    let mut elements = vec![
-        StageElement::backdrop(
-            "sky",
-            Paint::radial_hex([0.36, 0.45], 0.8, palette.sky[0], palette.sky[1]),
-        ),
-        StageElement::art("bench", [960.0, 540.0, 0.0], bench()).trim_mode(TrimMode::Sequence),
-        StageElement::art("scope", [700.0, 520.0, 0.0], scope()).trim_mode(TrimMode::Sequence),
+    let screen_text = if palette.hybrid {
+        palette.screen_ink
+    } else {
+        palette.props
+    };
+    let mut elements = vec![StageElement::backdrop(
+        "sky",
+        Paint::radial_hex([0.36, 0.45], 0.8, palette.sky[0], palette.sky[1]),
+    )];
+    if palette.hybrid {
+        // The CRT's night, which takes over the frame on the dive.
+        elements.push(StageElement::backdrop(
+            "night",
+            Paint::hex(palette.screen_bg),
+        ));
+    }
+    if palette.grid.is_some() {
+        elements.push(StageElement::art(
+            "grid",
+            [960.0, 540.0, 0.0],
+            graph_paper(),
+        ));
+    }
+    elements.extend([
+        sketch("bench", [960.0, 540.0, 0.0], bench(), palette).trim_mode(TrimMode::Sequence),
+        sketch("scope", [700.0, 520.0, 0.0], scope(), palette).trim_mode(TrimMode::Sequence),
+    ]);
+    if palette.hybrid {
+        elements.push(StageElement::art("glass", SCREEN, screen_glass()));
+    }
+    elements.extend([
         StageElement::art("graticule", SCREEN, graticule()),
         StageElement::art("trace", SCREEN, trace_art(sine, "INK", 2.6))
             .morph_to(trace_art(heartbeat, "INK", 2.6))
@@ -96,29 +147,30 @@ fn stage(palette: &Palette) -> Result<StagePlan> {
         StageElement::art("beam", SCREEN, trace_art(sine, "INK", 4.0))
             .morph_to(trace_art(heartbeat, "INK", 4.0))
             .morph_to(trace_art(sine, "INK", 4.0)),
-        StageElement::art("tube-a", [1130.0, 600.0, 0.0], tube()),
-        StageElement::art("tube-b", [1222.0, 592.0, 0.0], tube()),
+        sketch("tube-a", [1130.0, 600.0, 0.0], tube(), palette),
+        sketch("tube-b", [1222.0, 592.0, 0.0], tube(), palette),
         StageElement::group("tubby", TUBBY)
             .pivot([0.0, 160.0])
             .children([
-                StageElement::art("tubby-body", [0.0, 0.0, 0.0], tubby_body()),
-                StageElement::art("tubby-heart", [0.0, 50.0, 0.0], filament()),
+                sketch("tubby-body", [0.0, 0.0, 0.0], tubby_body(), palette),
+                sketch("tubby-heart", [0.0, 50.0, 0.0], filament(), palette),
                 StageElement::art("tubby-eyes", [0.0, -62.0, 0.0], eyes(true, 40.0, 14.0))
                     .morph_to(eyes(false, 40.0, 14.0)),
                 StageElement::art("tubby-mouth", [0.0, -22.0, 0.0], tubby_mouth(false))
                     .morph_to(tubby_mouth(true)),
                 StageElement::group("tubby-arm", [-52.0, 30.0, 0.0])
                     .pivot([0.0, 0.0])
-                    .child(StageElement::art(
+                    .child(sketch(
                         "tubby-arm-art",
                         [-31.0, 29.0, 0.0],
                         tubby_arm(),
+                        palette,
                     )),
             ]),
         StageElement::group("ohm", OHM)
             .pivot([0.0, 120.0])
             .children([
-                StageElement::art("ohm-body", [0.0, 0.0, 0.0], ohm_body()),
+                sketch("ohm-body", [0.0, 0.0, 0.0], ohm_body(), palette),
                 StageElement::art("ohm-eyes", [0.0, -75.0, 0.0], ohm_eyes(true))
                     .morph_to(ohm_eyes(false)),
                 StageElement::art("ohm-mouth", [0.0, -46.0, 0.0], ohm_mouth(false))
@@ -132,14 +184,14 @@ fn stage(palette: &Palette) -> Result<StagePlan> {
             [CLIENT[0], CLIENT[1] + 4.0, 0.0],
             "client",
             12.0,
-            palette.props,
+            screen_text,
         )?,
         small_type(
             "label-server",
             [SERVER[0], SERVER[1] + 4.0, 0.0],
             "server",
             12.0,
-            palette.props,
+            screen_text,
         )?,
         StageElement::art(
             "wire-out",
@@ -159,7 +211,7 @@ fn stage(palette: &Palette) -> Result<StagePlan> {
             StageElement::art("capsule-back", [0.0, 0.0, 0.0], capsule(44.0)),
             small_type("text-back", [0.0, 2.6, 0.0], "200 OK", 8.0, palette.beam)?,
         ]),
-    ];
+    ]);
     for (k, (_, text, _, _)) in LINES.iter().enumerate() {
         elements.push(subtitle(&format!("line-{k}"), text, palette.text)?);
     }
@@ -248,8 +300,33 @@ fn main() -> Result<()> {
 
     // Establishing shot: fade up from black on the whole bench while the
     // camera dollies in from farther back, and the world traces on.
-    score.at(0, stage.channel("post.exposure", 0.0));
-    score.at(0, stage.ease("post.exposure", 1.0, 1.4, Ease::GLIDE));
+    if !palette.hybrid {
+        score.at(0, stage.channel("post.exposure", 0.0));
+        score.at(0, stage.ease("post.exposure", 1.0, 1.4, Ease::GLIDE));
+    }
+    // A notebook page draws onto blank paper instead: the grid is printed,
+    // there before the pen.
+    if palette.hybrid {
+        score.at(0, stage.channel("night.opacity", 0.0));
+        score.at(0, stage.channel("grid.opacity", 0.55));
+        score.at(0, stage.channel("glass.opacity", 0.0));
+        score.at(seconds(2.2), stage.ease("glass.opacity", 1.0, 0.8, Ease::GLIDE));
+    }
+
+    // Line boil: each hand-drawn line steps through its redrawn copies,
+    // never holding still, like ink traced again every few frames.
+    if palette.boil > 0.0 {
+        let steps = (25.0 * BOIL_RATE) as usize;
+        for id in BOILING {
+            score.at(0, stage.channel(format!("{id}.morph"), 0.0));
+            for k in 1..steps {
+                score.at(
+                    seconds(k as f64 / BOIL_RATE),
+                    stage.set(format!("{id}.morph"), (k % 3) as f32),
+                );
+            }
+        }
+    }
     score.at(0, camera.establish(520.0, 3.4));
     for (id, opacity) in [
         ("bench", palette.room_opacity),
@@ -361,6 +438,32 @@ fn main() -> Result<()> {
             dive,
             stage.ease(format!("{id}.opacity"), 0.0, 1.0, Ease::GLIDE),
         );
+    }
+    if palette.hybrid {
+        // Into the tube: the paper gives way to the CRT's night, and only
+        // then does the glow switch on, with scanlines and curved glass.
+        let inside = 13.4 + 1.0;
+        for id in ["grid", "scope"] {
+            score.at(
+                dive,
+                stage.ease(format!("{id}.opacity"), 0.0, 1.2, Ease::GLIDE),
+            );
+        }
+        score.at(
+            seconds(13.4 + 0.4),
+            stage.ease("night.opacity", 1.0, 1.0, Ease::GLIDE),
+        );
+        for (channel, target) in [
+            ("post.threshold", 0.3),
+            ("post.scanlines", 0.35),
+            ("post.curvature", 0.08),
+            ("post.vignette", 0.5),
+        ] {
+            score.at(
+                seconds(inside),
+                stage.ease(channel, target, 0.9, Ease::GLIDE),
+            );
+        }
     }
 
     // Inside the screen: the trace clears, and a diagram draws on.

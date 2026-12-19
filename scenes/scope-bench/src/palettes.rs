@@ -27,6 +27,16 @@ pub struct Palette {
     pub curvature: f32,
     pub vignette: f32,
     pub grain: f32,
+    /// Hand-drawn line boil: how far (art units) each redraw nudges a line; 0 for none.
+    pub boil: f32,
+    /// Graph-paper grid ink, if the world is a notebook page.
+    pub grid: Option<&'static str>,
+    /// The scope's tube face and the ink of the diagram drawn on it.
+    pub screen_bg: &'static str,
+    pub screen_ink: &'static str,
+    /// The hybrid look: a paper world whose scope is the only thing that
+    /// glows; the dive turns the whole frame into the CRT.
+    pub hybrid: bool,
 }
 
 const CRT: Palette = Palette {
@@ -49,9 +59,14 @@ const CRT: Palette = Palette {
     curvature: 0.08,
     vignette: 0.5,
     grain: 0.02,
+    boil: 0.0,
+    grid: None,
+    screen_bg: "#000000",
+    screen_ink: "#3CF57E",
+    hybrid: false,
 };
 
-pub const PALETTES: [Palette; 10] = [
+pub const PALETTES: [Palette; 11] = [
     // 1. The moodboard's green, refined: amber signal, cyan heart, mint cast.
     Palette {
         name: "phosphor",
@@ -177,6 +192,9 @@ pub const PALETTES: [Palette; 10] = [
         curvature: 0.0,
         vignette: 0.3,
         grain: 0.015,
+        screen_bg: "#163C66",
+        screen_ink: "#F2F7FF",
+        ..CRT
     },
     // 9. Paper: completely different. Ink on cream like a notebook sketch,
     //    red signal, blue and orange cast; no glow, no CRT.
@@ -200,6 +218,9 @@ pub const PALETTES: [Palette; 10] = [
         curvature: 0.0,
         vignette: 0.15,
         grain: 0.03,
+        screen_bg: "#F4EDDD",
+        screen_ink: "#2A2620",
+        ..CRT
     },
     // 10. Mono: completely different the other way. Crisp white lines on
     //     pure black, one red accent, no tube effects: modern and minimal.
@@ -222,7 +243,37 @@ pub const PALETTES: [Palette; 10] = [
         curvature: 0.0,
         vignette: 0.2,
         grain: 0.0,
+        screen_ink: "#F2F2F2",
         ..CRT
+    },
+    // 11. Notebook hybrid: an engineer's notebook page in pen and pencil,
+    //     lines that boil like hand-inked animation, and one glowing thing,
+    //     the scope. Diving into it turns the whole frame into the CRT.
+    Palette {
+        name: "notebook",
+        sky: ["#FBF7EC", "#ECE2CC"],
+        bg: "#F7F1E3",
+        room: "#5B6B7A",
+        room_opacity: 0.6,
+        props: "#22303C",
+        graticule: "#2E8A57",
+        trace: "#FFC46B",
+        beam: "#FFF6DE",
+        tubby: "#2F5FD0",
+        heart: "#F59F00",
+        ohm: "#C92A2A",
+        text: "#22303C",
+        bloom: 0.9,
+        threshold: 1.2,
+        scanlines: 0.0,
+        curvature: 0.0,
+        vignette: 0.12,
+        grain: 0.025,
+        boil: 0.9,
+        grid: Some("#B7CCE0"),
+        screen_bg: "#061A0F",
+        screen_ink: "#7CFFB0",
+        hybrid: true,
     },
 ];
 
@@ -238,14 +289,42 @@ impl Palette {
     pub fn ink(&self, id: &str) -> &'static str {
         match id {
             "bench" => self.room,
+            "grid" => self.grid.unwrap_or(self.room),
+            _ if self.hybrid
+                && Self::on_screen(id)
+                && !matches!(
+                    id,
+                    "graticule" | "trace" | "beam" | "capsule-out" | "capsule-back" | "wire-back"
+                ) =>
+            {
+                self.screen_ink
+            }
             "graticule" => self.graticule,
             "trace" | "capsule-out" => self.trace,
             "beam" | "capsule-back" => self.beam,
             "wire-back" => self.graticule,
+            "glass" => self.screen_bg,
             "tubby-heart" => self.heart,
             _ if id.starts_with("tubby") => self.tubby,
             _ if id.starts_with("ohm") => self.ohm,
             _ => self.props,
+        }
+    }
+
+    /// Whether `id` lives on the scope's screen (and takes its colors).
+    pub fn on_screen(id: &str) -> bool {
+        matches!(id, "glass" | "graticule" | "trace" | "beam")
+            || ["box-", "wire-", "capsule-", "label-", "text-"]
+                .iter()
+                .any(|p| id.starts_with(p))
+    }
+
+    /// The occluding fill behind an element's lines.
+    pub fn bg_for(&self, id: &str) -> &'static str {
+        if self.hybrid && Self::on_screen(id) {
+            self.screen_bg
+        } else {
+            self.bg
         }
     }
 }
