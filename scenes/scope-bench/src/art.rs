@@ -421,3 +421,11 @@ pub fn boil(art: &SvgArt, amount: f32, seed: u32) -> SvgArt {
     out.push_str(rest);
     SvgArt::new(out)
 }
+
+/// The light a lit tube throws onto the page around it: a thick outline of
+/// the screen, blurred into a halo.
+pub fn screen_halo() -> SvgArt {
+    SvgArt::new(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 316 236"><rect fill="none" stroke="INK" stroke-width="10" x="0" y="0" width="316" height="236" rx="34"/></svg>"#,
+    )
+}

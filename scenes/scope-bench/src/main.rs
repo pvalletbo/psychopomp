@@ -74,10 +74,42 @@ fn inked(element: StageElement, palette: &Palette) -> StageElement {
         StageElement::Art { ref id, .. } => {
             let ink = palette.ink(id);
             let json = serde_json::to_string(&element).expect("art serializes");
-            serde_json::from_str(&json.replace("INK", ink).replace("BG", palette.bg_for(id)))
-                .expect("art parses")
+            let mut json = json.replace("INK", ink).replace("BG", palette.bg_for(id));
+            if palette.pen != 1.0 && !Palette::on_screen(id) {
+                json = thicken(&json, palette.pen);
+            }
+            serde_json::from_str(&json).expect("art parses")
         }
         other => other,
+    }
+}
+
+/// Every `stroke-width` in serialized art multiplied by `k`: a heavier pen.
+fn thicken(json: &str, k: f32) -> String {
+    let key = "stroke-width=\\\"";
+    let mut out = String::with_capacity(json.len());
+    let mut rest = json;
+    while let Some(at) = rest.find(key) {
+        let (head, tail) = rest.split_at(at + key.len());
+        out.push_str(head);
+        let end = tail.find('\\').unwrap_or(0);
+        match tail[..end].parse::<f32>() {
+            Ok(w) => out.push_str(&format!("{:.2}", w * k)),
+            Err(_) => out.push_str(&tail[..end]),
+        }
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The traces on the screen: each line, plus (in the hybrid) its soft
+/// halo, a wider blurred copy that takes the same writes.
+fn traces(palette: &Palette, id: &str) -> Vec<String> {
+    if palette.hybrid {
+        vec![id.to_string(), format!("{id}-glow")]
+    } else {
+        vec![id.to_string()]
     }
 }
 
@@ -137,7 +169,17 @@ fn stage(palette: &Palette) -> Result<StagePlan> {
         sketch("scope", [700.0, 520.0, 0.0], scope(), palette).trim_mode(TrimMode::Sequence),
     ]);
     if palette.hybrid {
+        // The tube's light spilling onto the page around it, then the glass,
+        // then each trace's halo under the trace.
+        elements.push(StageElement::art("glass-halo", SCREEN, screen_halo()));
         elements.push(StageElement::art("glass", SCREEN, screen_glass()));
+        for (id, width) in [("trace-glow", 9.0), ("beam-glow", 12.0)] {
+            elements.push(
+                StageElement::art(id, SCREEN, trace_art(sine, "INK", width))
+                    .morph_to(trace_art(heartbeat, "INK", width))
+                    .morph_to(trace_art(sine, "INK", width)),
+            );
+        }
     }
     elements.extend([
         StageElement::art("graticule", SCREEN, graticule()),
@@ -310,7 +352,20 @@ fn main() -> Result<()> {
         score.at(0, stage.channel("night.opacity", 0.0));
         score.at(0, stage.channel("grid.opacity", 0.55));
         score.at(0, stage.channel("glass.opacity", 0.0));
-        score.at(seconds(2.2), stage.ease("glass.opacity", 1.0, 0.8, Ease::GLIDE));
+        score.at(
+            seconds(2.2),
+            stage.ease("glass.opacity", 1.0, 0.8, Ease::GLIDE),
+        );
+        score.at(0, stage.channel("glass-halo.opacity", 0.0));
+        score.at(0, stage.channel("glass-halo.blur", 14.0));
+        score.at(
+            seconds(3.0),
+            stage.ease("glass-halo.opacity", 0.45, 0.8, Ease::GLIDE),
+        );
+        for id in ["trace-glow", "beam-glow"] {
+            score.at(0, stage.channel(format!("{id}.blur"), 5.0));
+            score.at(0, stage.channel(format!("{id}.opacity"), 0.0));
+        }
     }
 
     // Line boil: each hand-drawn line steps through its redrawn copies,
@@ -381,16 +436,28 @@ fn main() -> Result<()> {
         seconds(3.0),
         stage.ease("graticule.opacity", 0.8, 0.4, Ease::GLIDE),
     );
-    score.at(seconds(3.2), stage.set("trace.opacity", 0.9));
-    score.at(0, stage.channel("trace.trim-end", 0.0));
-    score.at(seconds(3.2), stage.trim_in("trace", 0.9));
-    score.at(seconds(3.2), stage.set("beam.opacity", 1.0));
-    score.at(0, stage.channel("beam.trim-end", 0.07));
-    score.at(0, stage.channel("beam.trim-offset", 0.0));
-    score.at(
-        seconds(3.2),
-        stage.ease("beam.trim-offset", 12.0, 12.0, Ease::Linear),
-    );
+    for id in traces(&palette, "trace") {
+        let glow = id.ends_with("-glow");
+        score.at(
+            seconds(3.2),
+            stage.set(format!("{id}.opacity"), if glow { 0.55 } else { 0.9 }),
+        );
+        score.at(0, stage.channel(format!("{id}.trim-end"), 0.0));
+        score.at(seconds(3.2), stage.trim_in(id, 0.9));
+    }
+    for id in traces(&palette, "beam") {
+        let glow = id.ends_with("-glow");
+        score.at(
+            seconds(3.2),
+            stage.set(format!("{id}.opacity"), if glow { 0.7 } else { 1.0 }),
+        );
+        score.at(0, stage.channel(format!("{id}.trim-end"), 0.07));
+        score.at(0, stage.channel(format!("{id}.trim-offset"), 0.0));
+        score.at(
+            seconds(3.2),
+            stage.ease(format!("{id}.trim-offset"), 12.0, 12.0, Ease::Linear),
+        );
+    }
 
     // Tubby pops in, cutout style: no fade, a squash, and a settle.
     score.at(0, stage.channel("tubby.scale-y", 1.0));
@@ -421,7 +488,7 @@ fn main() -> Result<()> {
     blink(&mut score, &stage, "ohm-eyes", 10.1);
 
     // "So the wall is alive": the trace agrees, and Tubby's heart beats with it.
-    for id in ["trace", "beam"] {
+    for id in [traces(&palette, "trace"), traces(&palette, "beam")].concat() {
         score.at(seconds(11.0), stage.morph(id, 1, 0.5));
     }
     for t in [11.4, 12.1, 12.8] {
@@ -443,15 +510,15 @@ fn main() -> Result<()> {
         // Into the tube: the paper gives way to the CRT's night, and only
         // then does the glow switch on, with scanlines and curved glass.
         let inside = 13.4 + 1.0;
-        for id in ["grid", "scope"] {
+        for id in ["grid", "scope", "glass-halo"] {
             score.at(
                 dive,
                 stage.ease(format!("{id}.opacity"), 0.0, 1.2, Ease::GLIDE),
             );
         }
         score.at(
-            seconds(13.4 + 0.4),
-            stage.ease("night.opacity", 1.0, 1.0, Ease::GLIDE),
+            seconds(13.4 + 0.2),
+            stage.ease("night.opacity", 1.0, 0.7, Ease::GLIDE),
         );
         for (channel, target) in [
             ("post.threshold", 0.3),
@@ -467,7 +534,7 @@ fn main() -> Result<()> {
     }
 
     // Inside the screen: the trace clears, and a diagram draws on.
-    for id in ["trace", "beam"] {
+    for id in [traces(&palette, "trace"), traces(&palette, "beam")].concat() {
         score.at(
             seconds(15.0),
             stage.ease(format!("{id}.opacity"), 0.0, 0.4, Ease::GLIDE),

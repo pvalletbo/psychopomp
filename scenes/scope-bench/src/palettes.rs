@@ -37,6 +37,8 @@ pub struct Palette {
     /// The hybrid look: a paper world whose scope is the only thing that
     /// glows; the dive turns the whole frame into the CRT.
     pub hybrid: bool,
+    /// Line weight multiplier for the world's drawings (pen vs fine liner).
+    pub pen: f32,
 }
 
 const CRT: Palette = Palette {
@@ -64,6 +66,7 @@ const CRT: Palette = Palette {
     screen_bg: "#000000",
     screen_ink: "#3CF57E",
     hybrid: false,
+    pen: 1.0,
 };
 
 pub const PALETTES: [Palette; 11] = [
@@ -274,6 +277,7 @@ pub const PALETTES: [Palette; 11] = [
         screen_bg: "#061A0F",
         screen_ink: "#7CFFB0",
         hybrid: true,
+        pen: 1.6,
     },
 ];
 
@@ -300,8 +304,9 @@ impl Palette {
                 self.screen_ink
             }
             "graticule" => self.graticule,
-            "trace" | "capsule-out" => self.trace,
-            "beam" | "capsule-back" => self.beam,
+            "trace" | "trace-glow" | "capsule-out" => self.trace,
+            "beam" | "beam-glow" | "capsule-back" => self.beam,
+            "glass-halo" => self.screen_ink,
             "wire-back" => self.graticule,
             "glass" => self.screen_bg,
             "tubby-heart" => self.heart,
@@ -313,10 +318,12 @@ impl Palette {
 
     /// Whether `id` lives on the scope's screen (and takes its colors).
     pub fn on_screen(id: &str) -> bool {
-        matches!(id, "glass" | "graticule" | "trace" | "beam")
-            || ["box-", "wire-", "capsule-", "label-", "text-"]
-                .iter()
-                .any(|p| id.starts_with(p))
+        matches!(
+            id,
+            "glass" | "graticule" | "trace" | "beam" | "trace-glow" | "beam-glow"
+        ) || ["box-", "wire-", "capsule-", "label-", "text-"]
+            .iter()
+            .any(|p| id.starts_with(p))
     }
 
     /// The occluding fill behind an element's lines.
