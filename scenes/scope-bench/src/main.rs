@@ -420,12 +420,28 @@ fn main() -> Result<()> {
         ("tube-b", 1.8, 1.2),
     ] {
         score.at(seconds(at), stage.trim_in(id, length));
+        // On paper the blank fills would show before their outlines;
+        // let the ink and the fill come up together.
+        if palette.hybrid && id != "bench" {
+            score.at(0, stage.channel(format!("{id}.opacity"), 0.0));
+            score.at(
+                seconds(at),
+                stage.ease(format!("{id}.opacity"), 1.0, length * 0.8, Ease::GLIDE),
+            );
+        }
     }
 
     // Ohm draws on with the props; his face lights up after.
     score.at(0, stage.channel("ohm-body.trim-end", 0.0));
     score.at(seconds(1.9), stage.set("ohm.opacity", 1.0));
     score.at(seconds(1.9), stage.trim_in("ohm-body", 1.3));
+    if palette.hybrid {
+        score.at(0, stage.channel("ohm-body.opacity", 0.0));
+        score.at(
+            seconds(1.9),
+            stage.ease("ohm-body.opacity", 1.0, 1.0, Ease::GLIDE),
+        );
+    }
     for part in ["ohm-eyes", "ohm-mouth"] {
         score.at(0, stage.channel(format!("{part}.opacity"), 0.0));
         score.at(seconds(3.2), stage.set(format!("{part}.opacity"), 1.0));
