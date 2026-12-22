@@ -389,8 +389,15 @@ fn main() -> Result<()> {
         ("tube-a", 0.6),
         ("tube-b", 0.6),
     ] {
+        // On paper the blank fills would show before their outlines, so
+        // they start invisible and come up with the ink (below).
+        let start = if palette.hybrid && id != "bench" {
+            0.0
+        } else {
+            opacity
+        };
         score.at(0, stage.channel(format!("{id}.trim-end"), 0.0));
-        score.at(0, stage.channel(format!("{id}.opacity"), opacity));
+        score.at(0, stage.channel(format!("{id}.opacity"), start));
     }
     for id in [
         "graticule",
@@ -413,20 +420,17 @@ fn main() -> Result<()> {
         score.at(0, stage.channel(format!("line-{k}.opacity"), 0.0));
     }
     score.at(0, stage.channel("tubby-heart.opacity", 0.0));
-    for (id, at, length) in [
-        ("bench", 0.2, 2.4),
-        ("scope", 0.6, 2.4),
-        ("tube-a", 1.6, 1.2),
-        ("tube-b", 1.8, 1.2),
+    for (id, at, length, opacity) in [
+        ("bench", 0.2, 2.4, palette.room_opacity),
+        ("scope", 0.6, 2.4, 1.0),
+        ("tube-a", 1.6, 1.2, 0.6),
+        ("tube-b", 1.8, 1.2, 0.6),
     ] {
         score.at(seconds(at), stage.trim_in(id, length));
-        // On paper the blank fills would show before their outlines;
-        // let the ink and the fill come up together.
         if palette.hybrid && id != "bench" {
-            score.at(0, stage.channel(format!("{id}.opacity"), 0.0));
             score.at(
                 seconds(at),
-                stage.ease(format!("{id}.opacity"), 1.0, length * 0.8, Ease::GLIDE),
+                stage.ease(format!("{id}.opacity"), opacity, length * 0.8, Ease::GLIDE),
             );
         }
     }
